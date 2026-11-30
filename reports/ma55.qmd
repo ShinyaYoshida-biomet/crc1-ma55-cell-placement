@@ -1,0 +1,107 @@
+---
+title: "Where does colorectal cancer cell MA_55 belong?"
+subtitle: "A sensitivity analysis of the CRC1 SiCloneFit placement"
+format:
+  html:
+    embed-resources: true
+jupyter: python3
+execute:
+  echo: false
+---
+
+MA_55 was collected from a liver metastasis. The scientific question is which
+other cells share its inferred clone. In their analyses of the same patient,
+the [SiFit study](https://doi.org/10.1186/s13059-017-1311-2) placed MA_55
+among primary-tumor cells, while the
+[SiCloneFit study](https://doi.org/10.1101/gr.243121.118) placed it in a
+metastatic clone. Here we compare MA_55 with a primary-tumor reference cell
+(PA_62) and a metastasis reference cell (MA_54) in our archived SiCloneFit fits.
+
+```{python}
+import csv
+import platform
+import subprocess
+from importlib.metadata import version
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+from IPython.display import Markdown, display
+
+with Path("../results/placement.tsv").open() as stream:
+    rows = list(csv.DictReader(stream, delimiter="\t"))
+
+long = [r for r in rows if r["fit"] == "long" and r["reference"] == "MA_54"]
+short = {}
+for row in rows:
+    if row["fit"] == "short":
+        key = (row["condition"], row["start"])
+        group = short.setdefault(key, [])
+        if row["same_group_in_MCC"] == "True":
+            group.append(row["reference"])
+```
+
+## How often did MA_55 share a clone with MA_54?
+
+The two longer runs used the same complete matrix. Each saved draw assigns
+every cell to a clone. The bars give the fraction of draws in which MA_55
+and MA_54 shared a clone.
+
+```{python}
+#| fig-cap: "Co-assignment of MA_55 and MA_54 across saved draws within each complete-data SiCloneFit run."
+#| fig-alt: "Horizontal bars show MA_55 and MA_54 sharing a clone more frequently in run B than in run A. Labels give the count and denominator."
+fig, ax = plt.subplots(figsize=(7, 2.4), layout="constrained")
+for y, row in enumerate(long):
+    count, total = int(row["draws_together"]), int(row["total_draws"])
+    pct = 100 * count / total
+    ax.barh(y, pct, color="#276879", height=0.52)
+    ax.text(pct + 2, y, f"{count}/{total} ({pct:.1f}%)", va="center")
+ax.set(yticks=range(len(long)), yticklabels=[f"Run {r['start']}" for r in long],
+       xlim=(0, 100), xlabel="Saved draws with a shared clone (%)")
+ax.invert_yaxis()
+ax.spines[["top", "right", "left"]].set_visible(False)
+plt.show()
+```
+
+## What happened when one MA_55 call was hidden?
+
+Each short refit used the complete matrix or changed one observed mutant call
+in MA_55 to missing. We checked the archived input matrix for every refit.
+The table reads the representative tree from each run and lists which
+reference cells share MA_55's immediate parent.
+
+```{python}
+#| output: asis
+print("| Input used for the fit | Independent start | Grouped with MA_55 |")
+print("| --- | --- | --- |")
+for (condition, start), refs in short.items():
+    label = "Complete matrix" if condition == "complete" else f"{condition} call hidden"
+    print(f"| {label} | {start} | {', '.join(refs) or 'Neither reference'} |")
+```
+
+```{python}
+full = [refs for (condition, _), refs in short.items() if condition == "complete"]
+masked = [refs for (condition, _), refs in short.items() if condition != "complete"]
+display(Markdown(
+    f"MA_54 grouped with MA_55 in **{sum('MA_54' in g for g in full)} of "
+    f"{len(full)}** complete-data summary trees and **{sum('MA_54' in g for g in masked)} "
+    f"of {len(masked)}** masked trees. In {sum(not g for g in masked)} masked trees, "
+    "MA_55 grouped with neither reference."
+))
+```
+
+The placement was sensitive to hiding these mutation calls in this small set
+of fits. Each refit began independently, so variation across starts also
+contributes. The comparison leaves the historical cause of the difference
+between the published trees unresolved.
+
+## Data and software
+
+The replay verifies the [Leung et al. observations](https://doi.org/10.1101/gr.209973.116)
+and summarizes [our archived trees and assignments](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1).
+The stochastic model fits were performed in the earlier investigation.
+
+```{python}
+quarto_version = subprocess.check_output(["quarto", "--version"], text=True).strip()
+print(f"Python {platform.python_version()} | Biopython {version('biopython')} | "
+      f"PyMuPDF {version('pymupdf')} | Matplotlib {version('matplotlib')} | Quarto {quarto_version}")
+```

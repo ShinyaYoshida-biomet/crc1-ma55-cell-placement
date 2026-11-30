@@ -20,7 +20,7 @@ The earlier investigation found 2,848 matching calls (2,043 wild type, 614
 mutant, and 191 missing). The command also prints the 16 calls for MA_55.
 [Input sources](data/README.md)
 
-## Reproduce the MA_55 placements
+## Reproduce the MA_55 placements and report
 
 From the repository root, run:
 
@@ -32,7 +32,7 @@ pixi run reproduce
 The first run downloads the [public fit archive](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1).
 You can run both commands without signing in to GitHub. The workflow checks
 the published mutation matrix, verifies the archive's SHA-256, and writes
-`results/placement.tsv`. Verified downloads are reused on subsequent runs.
+`results/placement.tsv`. Open `reports/ma55.html` to read the rendered report with its figure and refit table. Verified downloads are reused on subsequent runs.
 
 Each row compares MA_55 with either primary cell PA_62 or metastatic cell
 MA_54. `same_group_in_MCC` compares their immediate parents in the summary
