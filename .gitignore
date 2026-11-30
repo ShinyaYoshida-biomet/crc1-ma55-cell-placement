@@ -1,3 +1,4 @@
 /.pixi/
 /data/raw/
 __pycache__/
+/results/
