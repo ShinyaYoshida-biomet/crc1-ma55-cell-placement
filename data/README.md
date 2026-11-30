@@ -20,3 +20,21 @@ A call of 0 means wild type, 1 means mutant, and 3 means missing. To verify
 the transcription, pair each call in the figure with the matrix entry for the
 same cell ID and site label. The comparison covers all 2,848 entries,
 including missing calls. It checks the input used to study MA_55's placement.
+
+## SiCloneFit fits used for the placement comparison
+
+The capstone uses our own CRC1 fits, generated with the SiCloneFit singlet
+implementation. The paper describes the algorithm. The source and checksum
+for our archive are specified in [placement.toml](placement.toml).
+[SiCloneFit methods](https://doi.org/10.1101/gr.243121.118)
+
+| Archive path | Origin in the earlier CRC1 investigation |
+| --- | --- |
+| `long/A`, `long/B` | The two complete-data runs. Files named `tree.nwk` and `partitions.txt` are byte copies of `clone{A,B}.nwk` and `clone{A,B}_partitions.txt`, respectively. The columns follow the published CRC1 cell label order. |
+| `short/{condition}_{start}` | From the corresponding directory in `refit_siclonefit.tar.gz`. Each contains the run’s `cells` and `input.txt`, plus `mcc.nwk` and `samples_0_clusters.txt` renamed to `tree.nwk` and `partitions.txt`. |
+
+The long runs requested 250 burn-in and 1,000 sampling iterations, with 50
+inner tree updates. The short runs requested 100 burn-in and 300 sampling
+iterations, with 15 inner updates and a print interval of 10. All runs use
+one patient. The count of draws within a run and the count of independent
+runs describe different sources of variation.

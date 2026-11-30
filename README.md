@@ -19,3 +19,36 @@ SPhyR matrix by cell ID and site. It stops if a call differs.
 The earlier investigation found 2,848 matching calls (2,043 wild type, 614
 mutant, and 191 missing). The command also prints the 16 calls for MA_55.
 [Input sources](data/README.md)
+
+## Reproduce the MA_55 placements
+
+From the repository root, run:
+
+```bash
+pixi install --locked
+pixi run reproduce
+```
+
+For a first download from the private repository, sign in with a GitHub
+account that has read access (`pixi run gh auth login`), or provide
+`GH_TOKEN` in CI. The workflow checks the published mutation matrix,
+verifies the fitted input archive against its recorded SHA-256, and writes
+`results/placement.tsv`. Verified downloads are reused on subsequent runs.
+
+Each row compares MA_55 with either primary cell PA_62 or metastatic cell
+MA_54. `same_group_in_MCC` compares their immediate parents in the summary
+tree. `draws_together` counts saved partitions in which the two cells
+shared a clone. The unit of each denominator is one saved draw from that
+run. To inspect the focal comparison:
+
+```bash
+awk -F '\t' 'NR == 1 || $5 == "MA_54"' results/placement.tsv
+```
+
+The two longer runs use the complete matrix. The six short refits use two
+independent starts for each input condition. For each refit the workflow
+checks all input calls and the order of cell labels. A masked input must
+match the public matrix with exactly one change at MA_55, from mutant to
+missing at the named site. The analysis starts from the archived fits
+created in our earlier investigation. It recomputes placements without
+launching the SiCloneFit sampler. [Fitted input provenance](data/README.md)

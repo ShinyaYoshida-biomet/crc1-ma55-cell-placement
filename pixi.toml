@@ -7,6 +7,8 @@ platforms = ["osx-arm64", "linux-64"]
 [dependencies]
 python = "3.11.*"
 curl = "*"
+biopython = ">=1.84,<2"
+gh = ">=2,<3"
 
 [pypi-dependencies]
 pymupdf = "==1.26.7"
@@ -14,3 +16,4 @@ pymupdf = "==1.26.7"
 [tasks]
 fetch-input = "python scripts/fetch_crc1.py"
 verify-input = { cmd = "python scripts/verify_matrix.py", depends-on = ["fetch-input"] }
+reproduce = { cmd = "python scripts/summarize_placement.py", depends-on = ["verify-input"] }

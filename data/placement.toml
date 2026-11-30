@@ -1,0 +1,12 @@
+[archive]
+repository = "ShinyaYoshida-biomet/crc1-ma55-cell-placement"
+tag = "crc1-fits-v1"
+asset = "crc1-siclonefit-inputs.zip"
+sha256 = "2dd29dafab9eb3f5e9a275a826c5e5084787705ece8a5cf2f9265ca2335bd062"
+
+[analysis]
+cell = "MA_55"
+references = ["PA_62", "MA_54"]
+long_starts = ["A", "B"]
+refit_starts = [1, 2]
+conditions = ["complete", "RBFOX1", "ZNF521"]
