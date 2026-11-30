@@ -29,10 +29,9 @@ pixi install --locked
 pixi run reproduce
 ```
 
-For a first download from the private repository, sign in with a GitHub
-account that has read access (`pixi run gh auth login`), or provide
-`GH_TOKEN` in CI. The workflow checks the published mutation matrix,
-verifies the fitted input archive against its recorded SHA-256, and writes
+The first run downloads the [public fit archive](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1).
+You can run both commands without signing in to GitHub. The workflow checks
+the published mutation matrix, verifies the archive's SHA-256, and writes
 `results/placement.tsv`. Verified downloads are reused on subsequent runs.
 
 Each row compares MA_55 with either primary cell PA_62 or metastatic cell
