@@ -1,0 +1,16 @@
+[workspace]
+name = "crc1-ma55-cell-placement"
+version = "0.1.0"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64"]
+
+[dependencies]
+python = "3.11.*"
+curl = "*"
+
+[pypi-dependencies]
+pymupdf = "==1.26.7"
+
+[tasks]
+fetch-input = "python scripts/fetch_crc1.py"
+verify-input = { cmd = "python scripts/verify_matrix.py", depends-on = ["fetch-input"] }
