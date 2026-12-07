@@ -98,7 +98,7 @@ The `scripts/` directory contains the download, verification, and placement anal
 
 ## Cite
 
-Shinya Yoshida. *Where does colorectal cancer cell MA_55 belong?* Research software. [Citation metadata](CITATION.cff) · [Project repository](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement)
+Shinya Yoshida. *Where does colorectal cancer cell MA_55 belong?* Research software. [Citation metadata](CITATION.cff)
 
 ## License
 
