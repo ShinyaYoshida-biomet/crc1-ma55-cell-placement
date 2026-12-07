@@ -19,6 +19,13 @@ MA_55 is a cell from a liver metastasis. We tested how often SiCloneFit placed i
 
 The placement was sensitive to the available mutation calls in these runs. Each run started independently, so the comparison leaves open why the two published trees differed.
 
+<details>
+<summary>Preview the figure and table from the HTML report</summary>
+
+![Quarto report showing MA_55 and MA_54 together in 14.6% and 28.8% of saved draws, followed by the table of six short runs.](docs/images/ma55-report.png)
+
+</details>
+
 ## Reproduce the results
 
 Install [Pixi](https://pixi.prefix.dev/latest/) and use an internet connection for the first run. The lockfile covers Apple Silicon macOS and x86-64 Linux.
@@ -30,7 +37,7 @@ pixi install --locked
 pixi run reproduce
 ```
 
-The first run retrieves the public inputs and checks their SHA-256 hashes. Later runs reuse verified downloads.
+After computing the placement table, Pixi runs `quarto render reports/ma55.qmd` to generate `reports/ma55.html`. The first run retrieves the public inputs and checks their SHA-256 hashes. Later runs reuse verified downloads.
 
 ## Hardware
 
