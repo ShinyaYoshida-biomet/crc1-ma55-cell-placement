@@ -38,3 +38,11 @@ inner tree updates. The short runs requested 100 burn-in and 300 sampling
 iterations, with 15 inner updates and a print interval of 10. All runs use
 one patient. The count of draws within a run and the count of independent
 runs describe different sources of variation.
+
+## Reuse terms
+
+| Material | Source and terms |
+| --- | --- |
+| Leung et al. publication and source figure | The publisher lists CC BY-NC 4.0 for the article. Consult the source notice when reusing the figure. [Article](https://doi.org/10.1101/gr.209973.116) · [License](https://creativecommons.org/licenses/by-nc/4.0/) |
+| SPhyR transcription and cell/site labels | The repository carries a BSD 3-Clause software license. Its CRC data notes credit Leung et al. and give no separate grant for the measurements. [SPhyR license](https://github.com/elkebir-group/SPhyR/blob/a3b0ebefa6de4d8d804c85a14fc69fe101b7c4eb/LICENSE) · [CRC data notes](https://github.com/elkebir-group/SPhyR/blob/a3b0ebefa6de4d8d804c85a14fc69fe101b7c4eb/data/CRC/README.md) |
+| Capstone fit archive | The project's original inferred trees and partition outputs are available under CC BY 4.0 with attribution to Shinya Yoshida. The bundled input matrices and labels come from the sources above and retain their upstream terms. [Archive](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1) · [License](https://creativecommons.org/licenses/by/4.0/) |

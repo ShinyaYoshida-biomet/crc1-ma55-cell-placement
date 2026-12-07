@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "Please cite this software when reusing the MA_55 analysis."
+type: software
+title: "Where does colorectal cancer cell MA_55 belong?"
+abstract: "A reproducible analysis of how masking individual mutation calls changes the inferred placement of colorectal cancer cell MA_55 in archived SiCloneFit trees."
+authors:
+  - given-names: Shinya
+    family-names: Yoshida
+    email: "Shinya.Yoshida@mbzuai.ac.ae"
+    orcid: "https://orcid.org/0009-0003-2702-7166"
+repository-code: "https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement"
+license: MIT
+keywords:
+  - reproducibility
+  - colorectal cancer
+  - single-cell phylogenetics
+references:
+  - type: article
+    title: "Single-cell DNA sequencing reveals a late-dissemination model in metastatic colorectal cancer"
+    authors:
+      - family-names: Leung
+        given-names: "Marco L."
+      - family-names: Davis
+        given-names: Alexander
+      - family-names: Gao
+        given-names: Ruli
+      - family-names: Casasent
+        given-names: Anna
+      - family-names: Wang
+        given-names: Yong
+      - family-names: Sei
+        given-names: Emi
+      - family-names: Vilar
+        given-names: Eduardo
+      - family-names: Maru
+        given-names: Dipen
+      - family-names: Kopetz
+        given-names: Scott
+      - family-names: Navin
+        given-names: "Nicholas E."
+    journal: "Genome Research"
+    year: 2017
+    doi: "10.1101/gr.209973.116"
