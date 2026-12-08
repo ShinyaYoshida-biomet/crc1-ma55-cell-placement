@@ -19,8 +19,12 @@ MA_55 is a cell from a liver metastasis. We tested how often SiCloneFit placed i
 
 The placement was sensitive to the available mutation calls in these runs. Each run started independently, so the comparison leaves open why the two published trees differed.
 
+The report reads all eight archived summary trees to show which individual cells grouped with MA_55. In each row, the dark squares mark cells with the same immediate parent as MA_55.
+
+![Membership of MA_55’s group across eight archived SiCloneFit summary trees. MA_54 groups with it in every complete-data tree; PA_62 groups with it in one RBFOX1-masked tree.](docs/images/ma55-cell-groups.png)
+
 <details>
-<summary>Preview the figure and table from the HTML report</summary>
+<summary>Preview the saved-draw counts and short-run table</summary>
 
 ![Quarto report showing MA_55 and MA_54 together in 14.6% and 28.8% of saved draws, followed by the table of six short runs.](docs/images/ma55-report.png)
 
