@@ -4,6 +4,11 @@ subtitle: "A sensitivity analysis of the CRC1 SiCloneFit placement"
 format:
   html:
     embed-resources: true
+    include-in-header:
+      text: |
+        <style>
+        main figure img.figure-img { max-width: 100%; height: auto; }
+        </style>
 jupyter: python3
 execute:
   echo: false
@@ -21,10 +26,14 @@ metastatic clone. Here we compare MA_55 with a primary-tumor reference cell
 import csv
 import platform
 import subprocess
+import sys
+import tomllib
+from zipfile import ZipFile
 from importlib.metadata import version
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
 from IPython.display import Markdown, display
 
 with Path("../results/placement.tsv").open() as stream:
@@ -39,6 +48,79 @@ for row in rows:
         if row["same_group_in_MCC"] == "True":
             group.append(row["reference"])
 ```
+
+## Which cells grouped with MA_55?
+
+Each row below shows the group containing MA_55 in one of **our eight archived
+SiCloneFit summary trees**. A filled square means the named cell and MA_55
+attach directly to the same parent in that tree. Read across a row to see the
+group's members, or down a column to follow one cell across fits. MA_54 and
+PA_62 are the two reference cells used in the original comparison.
+
+The capstone reads these fitted trees and redraws their group membership.
+The original paper figures provide the question; this figure shows our own fits.
+
+```{python}
+#| fig-cap: "MA_55’s group in each archived summary tree. The two panels show the same fits with different cell labels. Filled = grouped with MA_55; pale = elsewhere in that tree. Only cells grouped with MA_55 at least once are shown. Bold labels mark MA_55 and the two reference cells."
+#| fig-alt: "Cell-by-fit membership grids. MA_54 shares MA_55’s immediate parent in all four complete-data trees. PA_62 shares it in one RBFOX1-masked tree. Other cells also group with MA_55 in fits where neither reference does."
+sys.path.insert(0, str(Path("../scripts").resolve()))
+from summarize_placement import tree_tip_parents
+
+with Path("../data/placement.toml").open("rb") as stream:
+    settings = tomllib.load(stream)
+raw = Path("../data/raw")
+cells = (raw / "CRC1_cell.labels").read_text().split()
+focal = settings["analysis"]["cell"]
+references = settings["analysis"]["references"]
+fit_rows = {}
+for row in rows:
+    key = (row["fit"], row["condition"], row["start"])
+    fit_rows.setdefault(key, []).append(row)
+
+memberships = {}
+with ZipFile(raw / settings["archive"]["asset"]) as archive:
+    for (fit, condition, start), comparisons in fit_rows.items():
+        if fit == "long":
+            directory = f"long/{start}"
+            label = f"Complete · long {start}"
+        else:
+            directory = f"short/{condition}_{start}"
+            treatment = "Complete" if condition == "complete" else f"{condition} hidden"
+            label = f"{treatment} · short {start}"
+        parents = tree_tip_parents(archive, directory, cells)
+        members = {cell for cell in cells if parents[cell] is parents[focal]}
+        for pair in comparisons:
+            if (pair["reference"] in members) != (pair["same_group_in_MCC"] == "True"):
+                raise ValueError(f"Tree and placement table disagree in {directory}")
+        memberships[label] = members
+
+shown = set.union(*memberships.values())
+cell_order = sorted(shown, key=lambda cell: (cell.split("_")[0], int(cell.split("_")[1])))
+fig, axes = plt.subplots(2, 1, figsize=(9, 6.7), layout="constrained")
+colors = ListedColormap(["#eef0f1", "#185869"])
+for ax, prefix in zip(axes, ["M", "P"]):
+    columns = [cell for cell in cell_order if cell.startswith(prefix)]
+    grid = [[cell in members for cell in columns] for members in memberships.values()]
+    ax.imshow(grid, cmap=colors, vmin=0, vmax=1, aspect="auto", interpolation="nearest")
+    ax.set_yticks(range(len(memberships)), memberships.keys(), fontsize=8)
+    ax.set_xticks(range(len(columns)), columns, rotation=90, fontsize=8)
+    for tick in ax.get_xticklabels():
+        if tick.get_text() in [focal, *references]:
+            tick.set_fontweight("bold")
+    ax.set_xticks([i - 0.5 for i in range(len(columns) + 1)], minor=True)
+    ax.set_yticks([i - 0.5 for i in range(len(memberships) + 1)], minor=True)
+    ax.grid(which="minor", color="white", linewidth=1)
+    ax.tick_params(which="both", length=0)
+    ax.spines[:].set_visible(False)
+    ax.set_title(f"Cell IDs beginning with {prefix}", loc="left", fontsize=10)
+if any(not cell.startswith(("M", "P")) for cell in shown):
+    raise ValueError("An observed cell ID is missing from the figure panels")
+plt.show()
+```
+
+For example, the two ZNF521-masked trees place MA_55 with PA_76 and PA_83,
+among other cells. Neither tree groups it with MA_54 or PA_62. Thus “neither
+reference” in the table below still describes a group with identifiable members.
 
 ## How often did MA_55 share a clone with MA_54?
 

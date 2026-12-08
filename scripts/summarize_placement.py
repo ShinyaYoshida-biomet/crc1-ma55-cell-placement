@@ -49,12 +49,17 @@ def validate_refit(archive, directory, cells, genes, matrix, cell, condition):
         raise ValueError(f"Archived matrix differs from the expected {condition} input in {directory}")
 
 
-def pair_counts(archive, directory, cells, cell, references):
+def tree_tip_parents(archive, directory, cells):
     tree = Phylo.read(io.StringIO(archive.read(f"{directory}/tree.nwk").decode()), "newick")
     parents = {tip.name.replace(" ", "_"): parent for parent in tree.find_clades()
                for tip in parent.clades if tip.is_terminal()}
     if set(parents) != set(cells) or len(tree.get_terminals()) != len(cells):
         raise ValueError(f"Tree tips differ from the cell labels in {directory}")
+    return parents
+
+
+def pair_counts(archive, directory, cells, cell, references):
+    parents = tree_tip_parents(archive, directory, cells)
     focal = cells.index(cell)
     indices = [cells.index(ref) for ref in references]
     counts = [0] * len(indices)
