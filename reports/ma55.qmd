@@ -4,6 +4,8 @@ subtitle: "Cell placement in archived SiFit and SiCloneFit fits"
 format:
   html:
     embed-resources: true
+    toc: true
+    toc-depth: 3
     include-in-header:
       text: |
         <style>
@@ -31,8 +33,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
-from IPython.display import HTML, Image, Markdown, display
-import pymupdf
+from IPython.display import HTML, Markdown, display
 
 with Path("../results/placement.tsv").open() as stream:
     rows = list(csv.DictReader(stream, delimiter="\t"))
@@ -47,12 +48,14 @@ for row in rows:
             group.append(row["reference"])
 ```
 
-## Why could the same cell fit in two places?
+## Background
+
+### Why could the same cell fit in two places?
 
 Leung and colleagues measured 16 DNA sites in 178 cells. The table zooms in
 on five sites in three cells. Each entry is an observed call at one site
-in the named gene. “Reference” means the reference DNA letter was called;
-“Mutant” means a change was called. [Original measurements, Supplemental Figure 7](https://doi.org/10.1101/gr.209973.116)
+in the named human gene. “Reference” means the reference DNA letter was called.
+“Mutant” means a change was called. The [gene guide](#gene-guide) explains what each gene does. [Original measurements, Supplemental Figure 7](https://doi.org/10.1101/gr.209973.116)
 
 ```{python}
 #| output: asis
@@ -79,51 +82,106 @@ At **RBFOX1 and ZNF521**, it matches MA_54. This motivates our sensitivity
 test: if we hide either of those last two observations in MA_55, which cells
 group with it when the model is fitted again?
 
-## Where did the papers place MA_55?
+### Which cluster contained MA_55 in each paper? {#where-did-the-papers-place-ma_55}
+
+Follow the bold **MA_55** label across the two panels. Its biopsy site is the
+same in both studies. Its inferred cluster changes.
 
 ```{python}
-#| fig-cap: "Published group assignments for MA_55, redrawn from SiFit Figure 6 and SiCloneFit Figure 3A. Biopsy sites appear below the cell names."
-#| fig-alt: "SiFit grouped liver cell MA_55 with colon cell PA_62. SiCloneFit grouped the same MA_55 with liver cell MA_54."
-guide = Path("../docs/crc1-concept-guide.pdf").read_bytes()
-with pymupdf.open(stream=guide, filetype="pdf") as slides:
-    display(Image(data=slides[1].get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5)).tobytes("png")))
+#| fig-cap: "Schematic cluster trees based on SiFit Figure 6 and SiCloneFit Figure 3A. Each terminal box lists selected members of a cluster. The drawing omits other cells and clusters. Branch lengths are arbitrary."
+#| fig-alt: "Two trees each split into two cluster boxes. In the SiFit panel, MA_55 shares the box containing PA_62. In the SiCloneFit panel it shares the box containing MA_54."
+from matplotlib.patches import FancyBboxPatch
+
+panels = [
+    ("SiFit · 2017", [["PA_62", "MA_55"], ["MA_54"]]),
+    ("SiCloneFit · 2019", [["PA_62"], ["MA_54", "MA_55"]]),
+]
+biopsy_sites = {"PA_62": "colon", "MA_54": "liver", "MA_55": "liver"}
+fig, axes = plt.subplots(1, 2, figsize=(7.8, 2.8), layout="constrained")
+for ax, (method, clusters) in zip(axes, panels):
+    ax.set(xlim=(0, 1), ylim=(0, 1))
+    ax.axis("off")
+    ax.set_title(method, loc="left", fontsize=12, fontweight="bold")
+    ax.plot([0.02, 0.15], [0.5, 0.5], color="#505e68", lw=2)
+    ax.plot([0.15, 0.15], [0.25, 0.75], color="#505e68", lw=2)
+    for y, members in zip([0.75, 0.25], clusters):
+        ax.plot([0.15, 0.30], [y, y], color="#505e68", lw=2)
+        focal = "MA_55" in members
+        box = FancyBboxPatch((0.30, y - 0.17), 0.65, 0.34,
+                             boxstyle="round,pad=0.012,rounding_size=0.02",
+                             edgecolor="#21616a" if focal else "#9aa6ab",
+                             facecolor="#e4f2f1" if focal else "#f5f7f7", linewidth=1.5)
+        ax.add_patch(box)
+        for i, cell in enumerate(members):
+            line_y = y + (0.075 if len(members) == 2 else 0) - i * 0.15
+            ax.text(0.34, line_y, cell, va="center", fontsize=11,
+                    fontweight="bold" if cell == "MA_55" else "normal")
+            ax.text(0.72, line_y, biopsy_sites[cell], va="center", fontsize=10)
+plt.show()
 ```
 
+The left panel summarizes the cluster containing the primary-tumor reference
+PA_62. The right panel places MA_55 with the liver-metastasis reference MA_54.
+The papers give the full trees. [SiFit, Figure 6](https://doi.org/10.1186/s13059-017-1311-2) · [SiCloneFit, Figure 3A](https://pmc.ncbi.nlm.nih.gov/articles/PMC6836738/#F3)
+
 ```{python}
+guide = Path("../docs/crc1-concept-guide.pdf").read_bytes()
 encoded_guide = base64.b64encode(guide).decode("ascii")
 display(HTML(f'<a href="data:application/pdf;base64,{encoded_guide}" download="crc1-concept-guide.pdf">Download the three slides on the measurements, cell placements, and methods (PDF)</a>'))
 ```
 
-## How did the two papers infer a family tree?
+## Methods
+
+### How do SiFit and SiCloneFit infer clusters?
 
 ![Two methods start from the same mutation matrix. Each dot represents a cell and each shaded oval a group. Schematic adapted from page 4 of the CRC1 case-study presentation.](../docs/images/crc1-methods.png){fig-alt="SiFit builds a tree of cells and then groups nearby cells. SiCloneFit samples cell groups and their trees together, then summarizes the sampled trees."}
 
-**SiFit** first estimated a tree of individual cells. The researchers then
-grouped cells by the distance between them along that tree. In their published
-figure, MA_55 grouped with PA_62 from the primary tumor. [SiFit, Figure 6](https://doi.org/10.1186/s13059-017-1311-2)
+**SiFit builds a tree of cells first.** It scores possible trees by how well
+they explain the observed mutations, allowing for errors and repeated changes
+at a DNA site. The tips represent individual cells. For CRC1, the researchers
+then measured the distance between cells along the fitted tree and used those
+distances to form clusters. [SiFit methods](https://doi.org/10.1186/s13059-017-1311-2)
 
-**SiCloneFit** sampled possible assignments of cells to clones (groups with a
-shared inferred genotype) together with trees connecting those clones. Its
-published summary tree grouped MA_55 with MA_54 from the metastasis.
-[SiCloneFit, Figure 3A](https://doi.org/10.1101/gr.243121.118)
+**SiCloneFit estimates the clusters and their tree together.** It samples
+possible assignments of cells to clones, the mutation pattern of each clone,
+and the tree connecting the clones. A pair of cells can share a clone in some
+sampled assignments and fall into different clones in others. The summary tree
+gives one representative grouping. [SiCloneFit methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6836738/)
 
-## Where did our complete-data fits place MA_55?
+## Results from our archived fits
 
-We recovered the placement separately from three saved SiFit cell trees and
-two saved SiCloneFit summary trees. In each SiFit tree we summed branch lengths
-along the path between each pair of cells, kept cells with at least one observed
-mutation, and grouped them with k-medoids (PAM). We tried 2 through 5 groups
-and selected the number with the largest mean silhouette width, a measure of how
-well distances separate the groups. For SiCloneFit we checked which reference
-shared MA_55's immediate parent in the summary tree. Each row below represents
-one independent fit of the complete CRC1 matrix.
+All results below are recomputed from our saved CRC1 fits. We first compare the
+two methods using all observed calls, then examine how SiCloneFit responds
+when a single call in MA_55 is hidden.
+
+### SiFit results across three cell trees
+
+For each archived tree we summed branch lengths between cells with at least one
+observed mutation. We used k-medoids (PAM) to try two through five clusters.
+We selected the cluster count with the highest mean silhouette width, a measure
+of how well the distances separate those clusters.
+
+```{python}
+#| output: asis
+with Path("../results/sifit_placement.tsv").open() as stream:
+    selected = [row for row in csv.DictReader(stream, delimiter="\t") if row["selected"] == "TRUE"]
+print("| SiFit run | Selected clusters | Mean silhouette width | Reference in MA_55’s cluster |")
+print("| --- | ---: | ---: | --- |")
+for row in selected:
+    refs = [name for name, field in [("PA_62", "with_PA62"), ("MA_54", "with_MA54")]
+            if row[field] == "TRUE"]
+    print(f"| {row['run']} | {row['k']} | {float(row['mean_silhouette']):.3f} | {', '.join(refs) or 'Neither'} |")
+```
+
+### Comparison of SiFit and SiCloneFit on complete data {#where-did-our-complete-data-fits-place-ma_55}
+
+The figure compares the three SiFit placements above with the two longer
+SiCloneFit runs. For SiCloneFit, a dot marks a reference that shares MA_55's
+immediate parent in that run's summary tree.
 
 ```{python}
 #| fig-cap: "Placement recovered from five archived fits using all observed calls. Each dot shows which reference grouped with MA_55 in that fit. The group count in each SiFit row is selected from the tree distances. Rows from the two methods use their respective grouping rules."
 #| fig-alt: "Among three SiFit trees, MA_55 groups with MA_54 in A and C and with PA_62 in B. Both SiCloneFit summary trees group it with MA_54."
-with Path("../results/sifit_placement.tsv").open() as stream:
-    selected = [row for row in csv.DictReader(stream, delimiter="\t") if row["selected"] == "TRUE"]
-
 labels, matches = [], []
 for row in selected:
     labels.append(f"SiFit {row['run']}  ({row['k']} groups)")
@@ -155,7 +213,9 @@ SiFit figure. The other two grouped MA_55 with the metastatic reference, as did
 both of our SiCloneFit summary trees. The next sections examine variation within
 SiCloneFit and what happened when one observed call was hidden.
 
-## Which cells grouped with MA_55?
+### SiCloneFit results across eight trees {#which-cells-grouped-with-ma_55}
+
+#### Which cells clustered with MA_55?
 
 Each row below shows the group containing MA_55 in one of **our eight archived
 SiCloneFit summary trees**. A filled square means the named cell and MA_55
@@ -226,7 +286,7 @@ For example, the two ZNF521-masked trees place MA_55 with PA_76 and PA_83,
 among other cells. Neither tree groups it with MA_54 or PA_62. Thus “neither
 reference” in the table below still describes a group with identifiable members.
 
-## How often did MA_55 share a clone with MA_54?
+#### How often did MA_55 share a clone with MA_54?
 
 The two longer runs used the same complete matrix. Each saved draw assigns
 every cell to a clone. The bars give the fraction of draws in which MA_55
@@ -248,7 +308,7 @@ ax.spines[["top", "right", "left"]].set_visible(False)
 plt.show()
 ```
 
-## What happened when one MA_55 call was hidden?
+#### What happened when one MA_55 call was hidden?
 
 Each short refit used the complete matrix or changed one observed mutant call
 in MA_55 to missing. We checked the archived input matrix for every refit.
@@ -337,3 +397,18 @@ quarto_version = subprocess.check_output(["quarto", "--version"], text=True).str
 print(f"Python {platform.python_version()} | Biopython {version('biopython')} | "
       f"PyMuPDF {version('pymupdf')} | Matplotlib {version('matplotlib')} | Quarto {quarto_version}")
 ```
+
+## Appendix: the five genes in the CRC1 comparison {#gene-guide}
+
+The CRC1 data record DNA variants at individual sites in these five human
+genes. Their normal functions give biological context. The placement analysis
+uses the pattern of observed DNA calls across cells. It does not measure RNA
+or protein activity or establish that these variants caused metastasis.
+
+| Gene | What its protein does | Reference |
+| --- | --- | --- |
+| **GATA1** | A transcription factor that helps developing red blood cells activate the genes they need, including genes involved in hemoglobin production. | [NCBI Gene 2623](https://www.ncbi.nlm.nih.gov/gene/2623) |
+| **TRRAP** | Helps recruit protein complexes that modify histones, the proteins around which DNA is wrapped. These complexes participate in gene regulation and DNA repair. | [NCBI Gene 8295](https://www.ncbi.nlm.nih.gov/gene/8295) |
+| **EYS** | Helps maintain photoreceptors, the light-sensing cells of the retina. Inherited changes in EYS can cause retinal degeneration. | [NCBI Gene 346007](https://www.ncbi.nlm.nih.gov/gene/346007) |
+| **RBFOX1** | Binds RNA and helps select which segments are kept when a cell splices an RNA transcript. Different tissues can therefore make different versions of a transcript. | [NCBI Gene 54715](https://www.ncbi.nlm.nih.gov/gene/54715) |
+| **ZNF521** | Encodes a nuclear zinc-finger protein that binds other proteins. It is thought to help regulate transcription, the process of copying DNA into RNA. | [NCBI Gene 25925](https://www.ncbi.nlm.nih.gov/gene/25925) |
