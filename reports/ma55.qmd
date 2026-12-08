@@ -14,15 +14,12 @@ execute:
   echo: false
 ---
 
-MA_55 was collected from a liver metastasis. The scientific question is which
-other cells share its inferred clone. In their analyses of the same patient,
-the [SiFit study](https://doi.org/10.1186/s13059-017-1311-2) placed MA_55
-among primary-tumor cells, while the
-[SiCloneFit study](https://doi.org/10.1101/gr.243121.118) placed it in a
-metastatic clone. Here we compare MA_55 with a primary-tumor reference cell
-(PA_62) and a metastasis reference cell (MA_54) in our archived SiCloneFit fits.
+MA_55 is one cell from the liver metastasis of a patient with colorectal cancer
+(called CRC1). Its biopsy tells us where it was collected. Its mutation profile
+helps us ask a different question: which other cells share its recent ancestry?
 
 ```{python}
+import base64
 import csv
 import platform
 import subprocess
@@ -34,7 +31,8 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
-from IPython.display import Markdown, display
+from IPython.display import HTML, Image, Markdown, display
+import pymupdf
 
 with Path("../results/placement.tsv").open() as stream:
     rows = list(csv.DictReader(stream, delimiter="\t"))
@@ -48,6 +46,66 @@ for row in rows:
         if row["same_group_in_MCC"] == "True":
             group.append(row["reference"])
 ```
+
+## Why could the same cell fit in two places?
+
+Leung and colleagues measured 16 DNA sites in 178 cells. The table zooms in
+on five sites in three cells. Each entry is an observed call at one site
+in the named gene. “Reference” means the reference DNA letter was called;
+“Mutant” means a change was called. [Original measurements, Supplemental Figure 7](https://doi.org/10.1101/gr.209973.116)
+
+```{python}
+#| output: asis
+raw = Path("../data/raw")
+cells = (raw / "CRC1_cell.labels").read_text().split()
+genes = (raw / "CRC1_SNV.labels").read_text().split()
+calls_by_gene = {}
+for line in (raw / "CRC1.SiFit.input").read_text().splitlines():
+    site_index, *calls = line.split()
+    calls_by_gene[genes[int(site_index)]] = dict(zip(cells, calls, strict=True))
+
+example_sites = ["GATA1", "TRRAP", "EYS", "RBFOX1", "ZNF521"]
+call_names = {"0": "Reference", "1": "Mutant", "3": "Missing"}
+print("| Cell | Biopsy site | " + " | ".join(example_sites) + " |")
+print("|" + " --- |" * (2 + len(example_sites)))
+for cell, biopsy in [("PA_62", "Colon primary"), ("MA_55", "Liver metastasis"),
+                     ("MA_54", "Liver metastasis")]:
+    observed = [call_names[calls_by_gene[gene][cell]] for gene in example_sites]
+    print("| " + " | ".join([cell, biopsy, *observed]) + " |")
+```
+
+Read across the MA_55 row. At **GATA1, TRRAP, and EYS**, it matches PA_62.
+At **RBFOX1 and ZNF521**, it matches MA_54. This motivates our sensitivity
+test: if we hide either of those last two observations in MA_55, which cells
+group with it when the model is fitted again?
+
+## Where did the papers place MA_55?
+
+```{python}
+#| fig-cap: "Published group assignments for MA_55, redrawn from SiFit Figure 6 and SiCloneFit Figure 3A. Biopsy sites appear below the cell names."
+#| fig-alt: "SiFit grouped liver cell MA_55 with colon cell PA_62. SiCloneFit grouped the same MA_55 with liver cell MA_54."
+guide = Path("../docs/crc1-concept-guide.pdf").read_bytes()
+with pymupdf.open(stream=guide, filetype="pdf") as slides:
+    display(Image(data=slides[1].get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5)).tobytes("png")))
+```
+
+```{python}
+encoded_guide = base64.b64encode(guide).decode("ascii")
+display(HTML(f'<a href="data:application/pdf;base64,{encoded_guide}" download="crc1-concept-guide.pdf">Download the three slides on the measurements, cell placements, and methods (PDF)</a>'))
+```
+
+## How did the two papers infer a family tree?
+
+![Two methods start from the same mutation matrix. Each dot represents a cell and each shaded oval a group. Schematic adapted from page 4 of the CRC1 case-study presentation.](../docs/images/crc1-methods.png){fig-alt="SiFit builds a tree of cells and then groups nearby cells. SiCloneFit samples cell groups and their trees together, then summarizes the sampled trees."}
+
+**SiFit** first estimated a tree of individual cells. The researchers then
+grouped cells by the distance between them along that tree. In their published
+figure, MA_55 grouped with PA_62 from the primary tumor. [SiFit, Figure 6](https://doi.org/10.1186/s13059-017-1311-2)
+
+**SiCloneFit** sampled possible assignments of cells to clones (groups with a
+shared inferred genotype) together with trees connecting those clones. Its
+published summary tree grouped MA_55 with MA_54 from the metastasis.
+[SiCloneFit, Figure 3A](https://doi.org/10.1101/gr.243121.118)
 
 ## Which cells grouped with MA_55?
 
@@ -68,8 +126,6 @@ from summarize_placement import tree_tip_parents
 
 with Path("../data/placement.toml").open("rb") as stream:
     settings = tomllib.load(stream)
-raw = Path("../data/raw")
-cells = (raw / "CRC1_cell.labels").read_text().split()
 focal = settings["analysis"]["cell"]
 references = settings["analysis"]["references"]
 fit_rows = {}
