@@ -21,6 +21,16 @@ the transcription, pair each call in the figure with the matrix entry for the
 same cell ID and site label. The comparison covers all 2,848 entries,
 including missing calls. It checks the input used to study MA_55's placement.
 
+## SiFit trees used for the placement comparison
+
+`data/sifit/CO5a.nwk`, `CO5b.nwk` and `CO5c.nwk` are the three independently
+fitted complete-data CRC1 trees from our earlier investigation (runs A, B and C).
+They are archived inputs to this replay, distributed under CC BY 4.0 with attribution
+to Shinya Yoshida. File hashes and run labels are in [placement.toml](placement.toml).
+The replay uses the original distance calculation and R PAM/silhouette grouping
+scripts. To inspect all twelve candidate groupings, open `results/sifit_placement.tsv`.
+[SiFit methods](https://doi.org/10.1186/s13059-017-1311-2)
+
 ## SiCloneFit fits used for the placement comparison
 
 The capstone uses our own CRC1 fits, generated with the SiCloneFit singlet

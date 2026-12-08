@@ -10,11 +10,12 @@ This capstone reanalyzes the CRC1 measurements from Leung et al. The published S
 
 ## Results
 
-MA_55 is a cell from a liver metastasis. We tested how often SiCloneFit placed it with another metastatic cell, MA_54, using the same patient's mutation data.
+MA_55 is a cell from a liver metastasis. We compared its placement relative to PA_62 (primary tumor) and MA_54 (liver metastasis) in our archived SiFit and SiCloneFit runs from the same patient.
 
 | Comparison | Expected result |
 | --- | --- |
-| Two longer runs with all mutation calls | MA_55 and MA_54 shared a clone in **146/999** saved draws in run A and **288/999** in run B. |
+| Three SiFit trees with all mutation calls | MA_55 grouped with MA_54 in runs A and C and with PA_62 in run B. The selected group counts were 5, 2 and 3, respectively. |
+| Two longer SiCloneFit runs with all mutation calls | MA_55 and MA_54 shared a clone in **146/999** saved draws in run A and **288/999** in run B. |
 | Six short runs with different starting points | The two cells grouped together in **2 of 2** complete-data summary trees and **0 of 4** summary trees after one MA_55 mutation call was hidden (either RBFOX1 or ZNF521). |
 
 The placement was sensitive to the available mutation calls in these runs. Each run started independently, so the comparison leaves open why the two published trees differed.
@@ -41,19 +42,21 @@ pixi install --locked
 pixi run reproduce
 ```
 
-After computing the placement table, Pixi runs `quarto render reports/ma55.qmd` to generate `reports/ma55.html`. The first run retrieves the public inputs and checks their SHA-256 hashes. Later runs reuse verified downloads.
+After computing both placement tables, Pixi runs `quarto render reports/ma55.qmd` to generate `reports/ma55.html`. The first run retrieves the public inputs and checks their SHA-256 hashes. Later runs reuse verified downloads.
 
 ## How the workflows fit together
 
 ### Reproducing this capstone with Pixi
 
-Running `pixi run reproduce` follows the four tasks below. The final Quarto task reads both the placement table and the archived SiCloneFit trees to draw the cell groups.
+The verified CRC1 matrix feeds two replay tasks. Quarto reads both placement tables and the archived SiCloneFit trees to draw the figures.
 
 ```mermaid
 flowchart TD
     fetch["fetch-input · Download or reuse CRC1 inputs"] --> verify["verify-input · Check calls against Leung Figure S7"]
     verify --> placement["placement · Read eight archived SiCloneFit fits"]
+    verify --> sifit["sifit-placement · Group cells in three archived SiFit trees"]
     placement --> report["reproduce · Render the MA_55 HTML report"]
+    sifit --> report
 ```
 
 ### Replaying the earlier comparison with Nextflow
@@ -85,7 +88,7 @@ The recorded replay completed all eight processes with Nextflow 25.10.4 and repr
 
 ## Hardware
 
-In the local macOS checkout, the installed Pixi environment used about 1.1 GiB and the downloaded files in `data/raw/` used 49 MiB. The workflow reads archived model fits and runs on a CPU.
+In the local macOS checkout, the installed Pixi environment used about 1.9 GiB and the downloaded files in `data/raw/` used 49 MiB. The workflow reads archived model fits and runs on a CPU.
 
 ## Outputs
 
@@ -94,9 +97,10 @@ After reproduction, open these files inside your local clone.
 | Path | What to look for |
 | --- | --- |
 | `reports/ma55.html` | Open in a browser for the figure, the six short-run comparisons, and their interpretation. |
+| `results/sifit_placement.tsv` | SiFit placements for each tree and each candidate group count. Read the row with `selected=TRUE` for each run. |
 | `results/placement.tsv` | Read the underlying counts and compare them with the expected values in [Results](#results). |
 
-Each row compares MA_55 with either primary cell PA_62 or metastatic cell
+Each SiCloneFit placement row compares MA_55 with either primary cell PA_62 or metastatic cell
 MA_54. `same_group_in_MCC` compares their immediate parents in the summary
 tree. `draws_together` counts saved partitions in which the two cells
 shared a clone. The unit of each denominator is one saved draw from that
@@ -106,7 +110,7 @@ run. To inspect the focal comparison:
 awk -F '\t' 'NR == 1 || $5 == "MA_54"' results/placement.tsv
 ```
 
-The two longer runs use the complete matrix. The six short refits use two
+The two longer SiCloneFit runs use the complete matrix. The six short SiCloneFit refits use two
 independent starts for each input condition. For each refit the workflow
 checks all input calls and the order of cell labels. A masked input must
 match the public matrix with exactly one change at MA_55, from mutant to
@@ -134,7 +138,7 @@ mutant, and 191 missing). The command also prints the 16 calls for MA_55.
 
 ## Data availability
 
-The reproduction workflow downloads the CRC1 measurements and the archived SiCloneFit runs without a GitHub login. The data notes identify the original figure, machine-readable matrix, and versions used. [Data sources](data/README.md) · [Fit archive](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1)
+The three small SiFit trees from our earlier investigation are bundled in `data/sifit/` and checksum-verified before use. The reproduction workflow downloads the CRC1 measurements and the archived SiCloneFit runs without a GitHub login. The data notes identify the original figure, machine-readable matrix, and versions used. [Data sources](data/README.md) · [Fit archive](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1)
 
 ## Repository contents
 

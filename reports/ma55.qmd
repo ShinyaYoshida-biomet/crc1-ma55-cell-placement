@@ -1,6 +1,6 @@
 ---
 title: "Where does colorectal cancer cell MA_55 belong?"
-subtitle: "A sensitivity analysis of the CRC1 SiCloneFit placement"
+subtitle: "Cell placement in archived SiFit and SiCloneFit fits"
 format:
   html:
     embed-resources: true
@@ -106,6 +106,54 @@ figure, MA_55 grouped with PA_62 from the primary tumor. [SiFit, Figure 6](https
 shared inferred genotype) together with trees connecting those clones. Its
 published summary tree grouped MA_55 with MA_54 from the metastasis.
 [SiCloneFit, Figure 3A](https://doi.org/10.1101/gr.243121.118)
+
+## Where did our complete-data fits place MA_55?
+
+We recovered the placement separately from three saved SiFit cell trees and
+two saved SiCloneFit summary trees. In each SiFit tree we summed branch lengths
+along the path between each pair of cells, kept cells with at least one observed
+mutation, and grouped them with k-medoids (PAM). We tried 2 through 5 groups
+and selected the number with the largest mean silhouette width, a measure of how
+well distances separate the groups. For SiCloneFit we checked which reference
+shared MA_55's immediate parent in the summary tree. Each row below represents
+one independent fit of the complete CRC1 matrix.
+
+```{python}
+#| fig-cap: "Placement recovered from five archived fits using all observed calls. Each dot shows which reference grouped with MA_55 in that fit. The group count in each SiFit row is selected from the tree distances. Rows from the two methods use their respective grouping rules."
+#| fig-alt: "Among three SiFit trees, MA_55 groups with MA_54 in A and C and with PA_62 in B. Both SiCloneFit summary trees group it with MA_54."
+with Path("../results/sifit_placement.tsv").open() as stream:
+    selected = [row for row in csv.DictReader(stream, delimiter="\t") if row["selected"] == "TRUE"]
+
+labels, matches = [], []
+for row in selected:
+    labels.append(f"SiFit {row['run']}  ({row['k']} groups)")
+    matches.append([row["with_PA62"] == "TRUE", row["with_MA54"] == "TRUE"])
+for start in dict.fromkeys(row["start"] for row in long):
+    refs = {row["reference"] for row in rows if row["fit"] == "long"
+            and row["start"] == start and row["same_group_in_MCC"] == "True"}
+    labels.append(f"SiCloneFit {start}")
+    matches.append([ref in refs for ref in ("PA_62", "MA_54")])
+
+fig, ax = plt.subplots(figsize=(6.4, 3), layout="constrained")
+for y, assignment in enumerate(matches):
+    for x, grouped in enumerate(assignment):
+        if grouped:
+            ax.scatter(x, y, s=160, color=["#9d493a", "#185869"][x])
+ax.set_xticks([0, 1], ["PA_62 · primary tumor", "MA_54 · liver metastasis"])
+ax.set_yticks(range(len(labels)), labels)
+ax.set(xlim=(-0.55, 1.55), ylim=(len(labels) - 0.5, -0.5))
+ax.axhline(len(selected) - 0.5, color="#949494", linewidth=0.8)
+ax.grid(axis="y", color="#dedede", linewidth=0.6)
+ax.set_axisbelow(True)
+ax.tick_params(length=0)
+ax.spines[:].set_visible(False)
+plt.show()
+```
+
+One of the three SiFit fits recovered the primary-cell grouping in the published
+SiFit figure. The other two grouped MA_55 with the metastatic reference, as did
+both of our SiCloneFit summary trees. The next sections examine variation within
+SiCloneFit and what happened when one observed call was hidden.
 
 ## Which cells grouped with MA_55?
 
@@ -236,13 +284,15 @@ between the published trees unresolved.
 
 ### Reproducing this capstone with Pixi
 
-Running `pixi run reproduce` follows the four tasks below. The final Quarto task reads both the placement table and the archived SiCloneFit trees to draw the cell groups.
+The verified CRC1 matrix feeds two replay tasks. Quarto reads both placement tables and the archived SiCloneFit trees to draw the figures.
 
 ```{mermaid}
 flowchart TD
     fetch["fetch-input · Download or reuse CRC1 inputs"] --> verify["verify-input · Check calls against Leung Figure S7"]
     verify --> placement["placement · Read eight archived SiCloneFit fits"]
+    verify --> sifit["sifit-placement · Group cells in three archived SiFit trees"]
     placement --> report["reproduce · Render the MA_55 HTML report"]
+    sifit --> report
 ```
 
 ### Replaying the earlier comparison with Nextflow
@@ -275,10 +325,14 @@ The recorded replay completed all eight processes with Nextflow 25.10.4 and repr
 ## Data and software
 
 The replay verifies the [Leung et al. observations](https://doi.org/10.1101/gr.209973.116)
-and summarizes [our archived trees and assignments](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1).
+and summarizes three bundled SiFit trees and [our archived SiCloneFit trees and assignments](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1).
 The stochastic model fits were performed in the earlier investigation.
 
 ```{python}
+r_versions = subprocess.check_output(
+    ["Rscript", "--vanilla", "-e", 'cat(R.version.string, "| cluster", as.character(packageVersion("cluster")))'],
+    text=True)
+print(r_versions)
 quarto_version = subprocess.check_output(["quarto", "--version"], text=True).strip()
 print(f"Python {platform.python_version()} | Biopython {version('biopython')} | "
       f"PyMuPDF {version('pymupdf')} | Matplotlib {version('matplotlib')} | Quarto {quarto_version}")

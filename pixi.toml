@@ -13,6 +13,8 @@ quarto = ">=1.6,<2"
 jupyter = ">=1,<2"
 matplotlib-base = ">=3.8,<4"
 pyyaml = ">=6,<7"
+r-base = ">=4.3,<5"
+r-cluster = ">=2.1,<3"
 
 [pypi-dependencies]
 pymupdf = "==1.26.7"
@@ -21,7 +23,8 @@ pymupdf = "==1.26.7"
 fetch-input = "python scripts/fetch_crc1.py"
 verify-input = { cmd = "python scripts/verify_matrix.py", depends-on = ["fetch-input"] }
 placement = { cmd = "python scripts/summarize_placement.py", depends-on = ["verify-input"] }
-reproduce = { cmd = "quarto render reports/ma55.qmd", depends-on = ["placement"] }
+sifit-placement = { cmd = "python scripts/replay_sifit.py", depends-on = ["verify-input"] }
+reproduce = { cmd = "quarto render reports/ma55.qmd", depends-on = ["placement", "sifit-placement"] }
 
 [target.osx-arm64.dependencies]
 quarto = "==1.9.38"
