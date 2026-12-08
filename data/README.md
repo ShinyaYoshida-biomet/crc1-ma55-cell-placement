@@ -24,7 +24,7 @@ including missing calls. It checks the input used to study MA_55's placement.
 ## SiFit trees used for the placement comparison
 
 `data/sifit/CO5a.nwk`, `CO5b.nwk` and `CO5c.nwk` are the three independently
-fitted complete-data CRC1 trees from our earlier investigation (runs A, B and C).
+fitted complete-data CRC1 trees from our earlier investigation. Report runs 1, 2 and 3 correspond to file and TSV identifiers A, B and C, respectively.
 They are archived inputs to this replay, distributed under CC BY 4.0 with attribution
 to Shinya Yoshida. File hashes and run labels are in [placement.toml](placement.toml).
 The replay uses the original distance calculation and R PAM/silhouette grouping
@@ -40,7 +40,7 @@ for our archive are specified in [placement.toml](placement.toml).
 
 | Archive path | Origin in the earlier CRC1 investigation |
 | --- | --- |
-| `long/A`, `long/B` | The two complete-data runs. Files named `tree.nwk` and `partitions.txt` are byte copies of `clone{A,B}.nwk` and `clone{A,B}_partitions.txt`, respectively. The columns follow the published CRC1 cell label order. |
+| `long/A`, `long/B` | The two long complete-data runs, numbered 1 and 2 in the report. Files named `tree.nwk` and `partitions.txt` are byte copies of `clone{A,B}.nwk` and `clone{A,B}_partitions.txt`, respectively. The columns follow the published CRC1 cell label order. |
 | `short/{condition}_{start}` | From the corresponding directory in `refit_siclonefit.tar.gz`. Each contains the run’s `cells` and `input.txt`, plus `mcc.nwk` and `samples_0_clusters.txt` renamed to `tree.nwk` and `partitions.txt`. |
 
 The long runs requested 250 burn-in and 1,000 sampling iterations, with 50

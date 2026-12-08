@@ -14,20 +14,16 @@ MA_55 is a cell from a liver metastasis. We compared its placement relative to P
 
 | Comparison | Expected result |
 | --- | --- |
-| Three SiFit trees with all mutation calls | MA_55 grouped with MA_54 in runs A and C and with PA_62 in run B. The selected group counts were 5, 2 and 3, respectively. |
-| Two longer SiCloneFit runs with all mutation calls | MA_55 and MA_54 shared a clone in **146/999** saved draws in run A and **288/999** in run B. |
+| Three SiFit trees with all mutation calls | MA_55 grouped with MA_54 in runs 1 and 3 and with PA_62 in run 2. The selected group counts were 5, 2 and 3, respectively. |
+| Two longer SiCloneFit runs with all mutation calls | MA_55 and MA_54 shared a clone in **146/999** saved draws in run 1 and **288/999** in run 2. |
 | Six short runs with different starting points | The two cells grouped together in **2 of 2** complete-data summary trees and **0 of 4** summary trees after one MA_55 mutation call was hidden (either RBFOX1 or ZNF521). |
 
-The placement was sensitive to the available mutation calls in these runs. Each run started independently, so the comparison leaves open why the two published trees differed.
-
-The report reads all eight archived summary trees to show which individual cells grouped with MA_55. In each row, the dark squares mark cells with the same immediate parent as MA_55.
-
-![Membership of MA_55’s group across eight archived SiCloneFit summary trees. MA_54 groups with it in every complete-data tree; PA_62 groups with it in one RBFOX1-masked tree.](docs/images/ma55-cell-groups.png)
+SiFit gave both placements with the same data and settings. The report appendix explores what happened when one call was hidden in SiCloneFit. With two independent runs per condition, the masking comparison cannot separate the effect of hiding the call from variation between runs.
 
 <details>
-<summary>Preview the saved-draw counts and short-run table</summary>
+<summary>Preview the appendix on the SiCloneFit masking experiment</summary>
 
-![Quarto report showing MA_55 and MA_54 together in 14.6% and 28.8% of saved draws, followed by the table of six short runs.](docs/images/ma55-report.png)
+![Quarto report comparing MA_55’s group in the six runs with all measurements or with one call hidden.](docs/images/ma55-report.png)
 
 </details>
 
@@ -46,33 +42,35 @@ After computing both placement tables, Pixi runs `quarto render reports/ma55.qmd
 
 ## How the workflows fit together
 
-### Reproducing this capstone with Pixi
+### How Pixi builds this report
 
-The verified CRC1 matrix feeds two replay tasks. Quarto reads both placement tables and the archived SiCloneFit trees to draw the figures.
+Pixi checks the DNA measurements, groups cells from the SiFit trees, and reads the SiCloneFit results. Quarto uses the two result tables to build this report.
 
 ```mermaid
 flowchart TD
-    fetch["fetch-input · Download or reuse CRC1 inputs"] --> verify["verify-input · Check calls against Leung Figure S7"]
-    verify --> placement["placement · Read eight archived SiCloneFit fits"]
-    verify --> sifit["sifit-placement · Group cells in three archived SiFit trees"]
-    placement --> report["reproduce · Render the MA_55 HTML report"]
+    fetch["Get the CRC1 data"] --> verify["Check the DNA calls against Figure S7"]
+    verify --> placement["Find MA_55’s group in 8 SiCloneFit runs"]
+    verify --> sifit["Group cells from 3 SiFit trees"]
+    placement --> report["Build the HTML report"]
     sifit --> report
 ```
 
-### Replaying the earlier comparison with Nextflow
+### What the earlier Nextflow workflow did
 
-The earlier investigation ran both SiFit and SiCloneFit on CRC1. SaigenBio exported the following Nextflow workflow to replay the comparison from published figures, measurements, and saved model outputs. Each box is one process; arrows show files passed between processes. The two omission checks reuse fitted values. The later runs that fitted the models again after masking a call were a separate experiment.
+SaigenBio exported the workflow we used to compare the papers. Steps 6 and 7
+hide one measurement while keeping the fitted model fixed. The masking table
+above comes from a different experiment where we fitted SiCloneFit again.
 
 ```mermaid
 flowchart LR
-    matrix["2 · Verify the CRC1 matrix"]
-    sifit["3 · Group cells in three saved SiFit trees"]
-    omitA["6 · Omit one MA_55 call using fit A"]
-    omitB["7 · Omit one MA_55 call using fit B"]
-    papers["1 · Extract the published figure panels"]
-    cloneA["4 · Count SiCloneFit co-assignments in fit A"]
-    cloneB["5 · Count SiCloneFit co-assignments in fit B"]
-    pdf["8 · Build the comparison PDF"]
+    matrix["2 · Check the DNA calls"]
+    sifit["3 · Group cells from 3 SiFit trees"]
+    omitA["6 · Hide one call in run 1"]
+    omitB["7 · Hide one call in run 2"]
+    papers["1 · Read the figures from both papers"]
+    cloneA["4 · Count shared clones in run 1"]
+    cloneB["5 · Count shared clones in run 2"]
+    pdf["8 · Make the comparison PDF"]
     matrix --> sifit
     matrix --> omitA
     matrix --> omitB
@@ -84,7 +82,7 @@ flowchart LR
     cloneB --> pdf
 ```
 
-The recorded replay completed all eight processes with Nextflow 25.10.4 and reproduced the recorded SHA-256 checksums of nine output files, including the comparison PDF.
+We ran all eight steps with Nextflow 25.10.4. All nine output files, including the comparison PDF, matched the earlier files byte for byte.
 
 ## Hardware
 

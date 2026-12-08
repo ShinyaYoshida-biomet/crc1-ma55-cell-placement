@@ -1,6 +1,6 @@
 ---
 title: "Where does colorectal cancer cell MA_55 belong?"
-subtitle: "Cell placement in archived SiFit and SiCloneFit fits"
+subtitle: "Clustering of MA_55 with SiFit and SiCloneFit"
 format:
   html:
     embed-resources: true
@@ -16,9 +16,9 @@ execute:
   echo: false
 ---
 
-MA_55 is one cell from the liver metastasis of a patient with colorectal cancer
-(called CRC1). Its biopsy tells us where it was collected. Its mutation profile
-helps us ask a different question: which other cells share its recent ancestry?
+Two studies used DNA from the same patient with colorectal cancer, called CRC1.
+They disagreed about one cell, MA_55. Both teams knew it came from a tumor in the
+liver. The question was which other tumor cells it was most closely related to.
 
 ```{python}
 import base64
@@ -48,14 +48,13 @@ for row in rows:
             group.append(row["reference"])
 ```
 
-## Background
+## Why could the same cell fit in two places?
 
-### Why could the same cell fit in two places?
-
-Leung and colleagues measured 16 DNA sites in 178 cells. The table zooms in
-on five sites in three cells. Each entry is an observed call at one site
-in the named human gene. “Reference” means the reference DNA letter was called.
-“Mutant” means a change was called. The [gene guide](#gene-guide) explains what each gene does. [Original measurements, Supplemental Figure 7](https://doi.org/10.1101/gr.209973.116)
+Leung and colleagues looked at 16 DNA sites in 178 cells. Here are five sites
+where a cell from the colon tumor (PA_62) and a cell from the liver tumor (MA_54)
+differ. Read the middle row to see which one MA_55 matches at each site.
+“Reference” means the DNA letter matches the human reference sequence.
+“Mutant” means the researchers found a change. [Original measurements, Supplemental Figure 7](https://doi.org/10.1101/gr.209973.116) · [What the five genes do](#gene-guide)
 
 ```{python}
 #| output: asis
@@ -77,15 +76,13 @@ for cell, biopsy in [("PA_62", "Colon primary"), ("MA_55", "Liver metastasis"),
     print("| " + " | ".join([cell, biopsy, *observed]) + " |")
 ```
 
-Read across the MA_55 row. At **GATA1, TRRAP, and EYS**, it matches PA_62.
-At **RBFOX1 and ZNF521**, it matches MA_54. This motivates our sensitivity
-test: if we hide either of those last two observations in MA_55, which cells
-group with it when the model is fitted again?
+MA_55 matches PA_62 at **GATA1, TRRAP, and EYS**, and MA_54 at **RBFOX1 and
+ZNF521**. Later we ask what happens if we hide one of those last two measurements.
 
 ### Which cluster contained MA_55 in each paper? {#where-did-the-papers-place-ma_55}
 
-Follow the bold **MA_55** label across the two panels. Its biopsy site is the
-same in both studies. Its inferred cluster changes.
+Find **MA_55** in each panel. SiFit grouped it with PA_62 from the colon.
+SiCloneFit grouped it with MA_54 from the liver.
 
 ```{python}
 #| fig-cap: "Schematic cluster trees based on SiFit Figure 6 and SiCloneFit Figure 3A. Each terminal box lists selected members of a cluster. The drawing omits other cells and clusters. Branch lengths are arbitrary."
@@ -120,9 +117,7 @@ for ax, (method, clusters) in zip(axes, panels):
 plt.show()
 ```
 
-The left panel summarizes the cluster containing the primary-tumor reference
-PA_62. The right panel places MA_55 with the liver-metastasis reference MA_54.
-The papers give the full trees. [SiFit, Figure 6](https://doi.org/10.1186/s13059-017-1311-2) · [SiCloneFit, Figure 3A](https://pmc.ncbi.nlm.nih.gov/articles/PMC6836738/#F3)
+See the full trees in [SiFit, Figure 6](https://doi.org/10.1186/s13059-017-1311-2) and [SiCloneFit, Figure 3A](https://pmc.ncbi.nlm.nih.gov/articles/PMC6836738/#F3).
 
 ```{python}
 guide = Path("../docs/crc1-concept-guide.pdf").read_bytes()
@@ -130,66 +125,67 @@ encoded_guide = base64.b64encode(guide).decode("ascii")
 display(HTML(f'<a href="data:application/pdf;base64,{encoded_guide}" download="crc1-concept-guide.pdf">Download the three slides on the measurements, cell placements, and methods (PDF)</a>'))
 ```
 
-## Methods
-
-### How do SiFit and SiCloneFit infer clusters?
+## How do SiFit and SiCloneFit group cells?
 
 ![Two methods start from the same mutation matrix. Each dot represents a cell and each shaded oval a group. Schematic adapted from page 4 of the CRC1 case-study presentation.](../docs/images/crc1-methods.png){fig-alt="SiFit builds a tree of cells and then groups nearby cells. SiCloneFit samples cell groups and their trees together, then summarizes the sampled trees."}
 
-**SiFit builds a tree of cells first.** It scores possible trees by how well
-they explain the observed mutations, allowing for errors and repeated changes
-at a DNA site. The tips represent individual cells. For CRC1, the researchers
-then measured the distance between cells along the fitted tree and used those
-distances to form clusters. [SiFit methods](https://doi.org/10.1186/s13059-017-1311-2)
+**SiFit builds a tree first.** Each tip is one cell. SiFit tries different trees
+and looks for one that explains the DNA changes, allowing for errors in the
+measurements. The researchers then grouped cells by the distance between them
+along the tree. [SiFit methods](https://doi.org/10.1186/s13059-017-1311-2)
 
-**SiCloneFit estimates the clusters and their tree together.** It samples
-possible assignments of cells to clones, the mutation pattern of each clone,
-and the tree connecting the clones. A pair of cells can share a clone in some
-sampled assignments and fall into different clones in others. The summary tree
-gives one representative grouping. [SiCloneFit methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6836738/)
+**SiCloneFit works out the groups and the tree together.** A group of cells with
+a shared mutation pattern is called a clone. SiCloneFit tries different ways to
+assign cells to clones and connect the clones in a tree. Two cells can fall in
+the same clone in some of these groupings and in different clones in others.
+The paper shows a tree that summarizes the run. [SiCloneFit methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6836738/)
 
-## Results from our archived fits
+## Results
 
-All results below are recomputed from our saved CRC1 fits. We first compare the
-two methods using all observed calls, then examine how SiCloneFit responds
-when a single call in MA_55 is hidden.
+### SiFit placed MA_55 in different clusters across runs
 
-### SiFit results across three cell trees
+With the same CRC1 mutation calls and SiFit settings, MA_55 clustered with the
+liver-metastasis cell MA_54 in runs 1 and 3 and with the primary-tumor cell
+PA_62 in run 2. Each run started a fresh tree search.
 
-For each archived tree we summed branch lengths between cells with at least one
-observed mutation. We used k-medoids (PAM) to try two through five clusters.
-We selected the cluster count with the highest mean silhouette width, a measure
-of how well the distances separate those clusters.
+<details>
+<summary>SiFit search and clustering settings</summary>
+
+Each search used 50,000 iterations, one restart, an initial false-negative
+rate of 0.10 and a false-positive rate of 0.0152. For each tree we grouped
+the 72 cells with at least one observed mutation by their distances along
+the tree (k-medoids). We tried 2, 3, 4 and 5 clusters and selected the count
+with the highest mean silhouette width. Within each tree, all four counts
+gave the same pairing for MA_55.
+
+</details>
 
 ```{python}
 #| output: asis
 with Path("../results/sifit_placement.tsv").open() as stream:
     selected = [row for row in csv.DictReader(stream, delimiter="\t") if row["selected"] == "TRUE"]
+run_number = {"A": 1, "B": 2, "C": 3}
 print("| SiFit run | Selected clusters | Mean silhouette width | Reference in MA_55’s cluster |")
 print("| --- | ---: | ---: | --- |")
 for row in selected:
     refs = [name for name, field in [("PA_62", "with_PA62"), ("MA_54", "with_MA54")]
             if row[field] == "TRUE"]
-    print(f"| {row['run']} | {row['k']} | {float(row['mean_silhouette']):.3f} | {', '.join(refs) or 'Neither'} |")
+    print(f"| Run {run_number[row['run']]} | {row['k']} | {float(row['mean_silhouette']):.3f} | {', '.join(refs) or 'Neither'} |")
 ```
 
-### Comparison of SiFit and SiCloneFit on complete data {#where-did-our-complete-data-fits-place-ma_55}
-
-The figure compares the three SiFit placements above with the two longer
-SiCloneFit runs. For SiCloneFit, a dot marks a reference that shares MA_55's
-immediate parent in that run's summary tree.
+### Which reference clustered with MA_55? {#where-did-our-complete-data-fits-place-ma_55}
 
 ```{python}
-#| fig-cap: "Placement recovered from five archived fits using all observed calls. Each dot shows which reference grouped with MA_55 in that fit. The group count in each SiFit row is selected from the tree distances. Rows from the two methods use their respective grouping rules."
-#| fig-alt: "Among three SiFit trees, MA_55 groups with MA_54 in A and C and with PA_62 in B. Both SiCloneFit summary trees group it with MA_54."
+#| fig-cap: "Each dot identifies the reference in MA_55’s cluster. For SiCloneFit this means sharing an immediate parent in the summary tree."
+#| fig-alt: "SiFit runs 1 and 3 group MA_55 with MA_54. SiFit run 2 groups it with PA_62. Both SiCloneFit runs group it with MA_54."
 labels, matches = [], []
 for row in selected:
-    labels.append(f"SiFit {row['run']}  ({row['k']} groups)")
+    labels.append(f"SiFit · Run {run_number[row['run']]}")
     matches.append([row["with_PA62"] == "TRUE", row["with_MA54"] == "TRUE"])
 for start in dict.fromkeys(row["start"] for row in long):
     refs = {row["reference"] for row in rows if row["fit"] == "long"
             and row["start"] == start and row["same_group_in_MCC"] == "True"}
-    labels.append(f"SiCloneFit {start}")
+    labels.append(f"SiCloneFit · Run {run_number[start]}")
     matches.append([ref in refs for ref in ("PA_62", "MA_54")])
 
 fig, ax = plt.subplots(figsize=(6.4, 3), layout="constrained")
@@ -208,16 +204,28 @@ ax.spines[:].set_visible(False)
 plt.show()
 ```
 
-One of the three SiFit fits recovered the primary-cell grouping in the published
-SiFit figure. The other two grouped MA_55 with the metastatic reference, as did
-both of our SiCloneFit summary trees. The next sections examine variation within
-SiCloneFit and what happened when one observed call was hidden.
+The two SiCloneFit summary trees both put MA_55 with MA_54. But even SiFit on
+its own gave us both answers reported in the papers. Starting a new search can
+change where SiFit places this cell. We still don’t know why the two published
+trees differed.
+
+```{python}
+counts = [f"{r['draws_together']} of {r['total_draws']}" for r in long]
+display(Markdown(f"Looking across the groupings that SiCloneFit saved, MA_55 and "
+                 f"MA_54 shared a clone in **{counts[0]}** groupings in run 1 "
+                 f"and **{counts[1]}** in run 2."))
+```
+
+For a separate test of how much two individual measurements mattered, see the
+[SiCloneFit masking experiment in the appendix](#what-happened-when-one-ma_55-call-was-hidden).
+
+<!-- Optional detailed figures. Restore the executable Python fences to show these sections again.
 
 ### SiCloneFit results across eight trees {#which-cells-grouped-with-ma_55}
 
 #### Which cells clustered with MA_55?
 
-Each row below shows the group containing MA_55 in one of **our eight archived
+Each row below shows the group containing MA_55 in one of **our eight
 SiCloneFit summary trees**. A filled square means the named cell and MA_55
 attach directly to the same parent in that tree. Read across a row to see the
 group's members, or down a column to follow one cell across fits. MA_54 and
@@ -226,8 +234,8 @@ PA_62 are the two reference cells used in the original comparison.
 The capstone reads these fitted trees and redraws their group membership.
 The original paper figures provide the question; this figure shows our own fits.
 
-```{python}
-#| fig-cap: "MA_55’s group in each archived summary tree. The two panels show the same fits with different cell labels. Filled = grouped with MA_55; pale = elsewhere in that tree. Only cells grouped with MA_55 at least once are shown. Bold labels mark MA_55 and the two reference cells."
+```python
+#| fig-cap: "MA_55’s group in each SiCloneFit summary tree. The two panels show the same fits with different cell labels. Filled = grouped with MA_55; pale = elsewhere in that tree. Only cells grouped with MA_55 at least once are shown. Bold labels mark MA_55 and the two reference cells."
 #| fig-alt: "Cell-by-fit membership grids. MA_54 shares MA_55’s immediate parent in all four complete-data trees. PA_62 shares it in one RBFOX1-masked tree. Other cells also group with MA_55 in fits where neither reference does."
 sys.path.insert(0, str(Path("../scripts").resolve()))
 from summarize_placement import tree_tip_parents
@@ -246,11 +254,11 @@ with ZipFile(raw / settings["archive"]["asset"]) as archive:
     for (fit, condition, start), comparisons in fit_rows.items():
         if fit == "long":
             directory = f"long/{start}"
-            label = f"Complete · long {start}"
+            label = f"Complete · long run {run_number[start]}"
         else:
             directory = f"short/{condition}_{start}"
             treatment = "Complete" if condition == "complete" else f"{condition} hidden"
-            label = f"{treatment} · short {start}"
+            label = f"{treatment} · short run {start}"
         parents = tree_tip_parents(archive, directory, cells)
         members = {cell for cell in cells if parents[cell] is parents[focal]}
         for pair in comparisons:
@@ -292,83 +300,54 @@ The two longer runs used the same complete matrix. Each saved draw assigns
 every cell to a clone. The bars give the fraction of draws in which MA_55
 and MA_54 shared a clone.
 
-```{python}
+```python
 #| fig-cap: "Co-assignment of MA_55 and MA_54 across saved draws within each complete-data SiCloneFit run."
-#| fig-alt: "Horizontal bars show MA_55 and MA_54 sharing a clone more frequently in run B than in run A. Labels give the count and denominator."
+#| fig-alt: "Horizontal bars show MA_55 and MA_54 sharing a clone more frequently in run 2 than in run 1. Labels give the count and denominator."
 fig, ax = plt.subplots(figsize=(7, 2.4), layout="constrained")
 for y, row in enumerate(long):
     count, total = int(row["draws_together"]), int(row["total_draws"])
     pct = 100 * count / total
     ax.barh(y, pct, color="#276879", height=0.52)
     ax.text(pct + 2, y, f"{count}/{total} ({pct:.1f}%)", va="center")
-ax.set(yticks=range(len(long)), yticklabels=[f"Run {r['start']}" for r in long],
+ax.set(yticks=range(len(long)), yticklabels=[f"Run {run_number[r['start']]}" for r in long],
        xlim=(0, 100), xlabel="Saved draws with a shared clone (%)")
 ax.invert_yaxis()
 ax.spines[["top", "right", "left"]].set_visible(False)
 plt.show()
 ```
 
-#### What happened when one MA_55 call was hidden?
-
-Each short refit used the complete matrix or changed one observed mutant call
-in MA_55 to missing. We checked the archived input matrix for every refit.
-The table reads the representative tree from each run and lists which
-reference cells share MA_55's immediate parent.
-
-```{python}
-#| output: asis
-print("| Input used for the fit | Independent start | Grouped with MA_55 |")
-print("| --- | --- | --- |")
-for (condition, start), refs in short.items():
-    label = "Complete matrix" if condition == "complete" else f"{condition} call hidden"
-    print(f"| {label} | {start} | {', '.join(refs) or 'Neither reference'} |")
-```
-
-```{python}
-full = [refs for (condition, _), refs in short.items() if condition == "complete"]
-masked = [refs for (condition, _), refs in short.items() if condition != "complete"]
-display(Markdown(
-    f"MA_54 grouped with MA_55 in **{sum('MA_54' in g for g in full)} of "
-    f"{len(full)}** complete-data summary trees and **{sum('MA_54' in g for g in masked)} "
-    f"of {len(masked)}** masked trees. In {sum(not g for g in masked)} masked trees, "
-    "MA_55 grouped with neither reference."
-))
-```
-
-The placement was sensitive to hiding these mutation calls in this small set
-of fits. Each refit began independently, so variation across starts also
-contributes. The comparison leaves the historical cause of the difference
-between the published trees unresolved.
+-->
 
 ## How the workflows fit together
 
-### Reproducing this capstone with Pixi
+### How Pixi builds this report
 
-The verified CRC1 matrix feeds two replay tasks. Quarto reads both placement tables and the archived SiCloneFit trees to draw the figures.
+Pixi checks the DNA measurements, groups cells from the SiFit trees, and reads the SiCloneFit results. Quarto uses the two result tables to build this report.
 
 ```{mermaid}
 flowchart TD
-    fetch["fetch-input · Download or reuse CRC1 inputs"] --> verify["verify-input · Check calls against Leung Figure S7"]
-    verify --> placement["placement · Read eight archived SiCloneFit fits"]
-    verify --> sifit["sifit-placement · Group cells in three archived SiFit trees"]
-    placement --> report["reproduce · Render the MA_55 HTML report"]
+    fetch["Get the CRC1 data"] --> verify["Check the DNA calls against Figure S7"]
+    verify --> placement["Find MA_55’s group in 8 SiCloneFit runs"]
+    verify --> sifit["Group cells from 3 SiFit trees"]
+    placement --> report["Build the HTML report"]
     sifit --> report
 ```
 
-### Replaying the earlier comparison with Nextflow
+### What the earlier Nextflow workflow did
 
-The earlier investigation ran both SiFit and SiCloneFit on CRC1. SaigenBio exported the following Nextflow workflow to replay the comparison from published figures, measurements, and saved model outputs. Each box is one process; arrows show files passed between processes. The two omission checks reuse fitted values. The later runs that fitted the models again after masking a call were a separate experiment.
+SaigenBio exported the workflow we used to compare the papers. Steps 6 and 7
+hide one measurement while keeping the fitted model fixed. The [masking table in the appendix](#what-happened-when-one-ma_55-call-was-hidden) comes from a different experiment where we fitted SiCloneFit again.
 
 ```{mermaid}
 flowchart LR
-    matrix["2 · Verify the CRC1 matrix"]
-    sifit["3 · Group cells in three saved SiFit trees"]
-    omitA["6 · Omit one MA_55 call using fit A"]
-    omitB["7 · Omit one MA_55 call using fit B"]
-    papers["1 · Extract the published figure panels"]
-    cloneA["4 · Count SiCloneFit co-assignments in fit A"]
-    cloneB["5 · Count SiCloneFit co-assignments in fit B"]
-    pdf["8 · Build the comparison PDF"]
+    matrix["2 · Check the DNA calls"]
+    sifit["3 · Group cells from 3 SiFit trees"]
+    omitA["6 · Hide one call in run 1"]
+    omitB["7 · Hide one call in run 2"]
+    papers["1 · Read the figures from both papers"]
+    cloneA["4 · Count shared clones in run 1"]
+    cloneB["5 · Count shared clones in run 2"]
+    pdf["8 · Make the comparison PDF"]
     matrix --> sifit
     matrix --> omitA
     matrix --> omitB
@@ -380,13 +359,13 @@ flowchart LR
     cloneB --> pdf
 ```
 
-The recorded replay completed all eight processes with Nextflow 25.10.4 and reproduced the recorded SHA-256 checksums of nine output files, including the comparison PDF.
+We ran all eight steps with Nextflow 25.10.4. All nine output files, including the comparison PDF, matched the earlier files byte for byte.
 
 ## Data and software
 
-The replay verifies the [Leung et al. observations](https://doi.org/10.1101/gr.209973.116)
-and summarizes three bundled SiFit trees and [our archived SiCloneFit trees and assignments](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1).
-The stochastic model fits were performed in the earlier investigation.
+We used [Leung and colleagues’ measurements](https://doi.org/10.1101/gr.209973.116)
+and the results from our earlier runs of both methods. The project includes the
+three SiFit trees and downloads the [SiCloneFit trees and cell groups](https://github.com/ShinyaYoshida-biomet/crc1-ma55-cell-placement/releases/tag/crc1-fits-v1).
 
 ```{python}
 r_versions = subprocess.check_output(
@@ -398,12 +377,49 @@ print(f"Python {platform.python_version()} | Biopython {version('biopython')} | 
       f"PyMuPDF {version('pymupdf')} | Matplotlib {version('matplotlib')} | Quarto {quarto_version}")
 ```
 
-## Appendix: the five genes in the CRC1 comparison {#gene-guide}
+## Appendix
 
-The CRC1 data record DNA variants at individual sites in these five human
-genes. Their normal functions give biological context. The placement analysis
-uses the pattern of observed DNA calls across cells. It does not measure RNA
-or protein activity or establish that these variants caused metastasis.
+### What happened when one MA_55 call was hidden?
+
+We ran SiCloneFit twice with all the measurements. Then we ran it twice with
+the RBFOX1 call hidden in MA_55 and twice with the ZNF521 call hidden.
+Hiding a call means treating that one measurement as missing. The table shows
+which reference cell grouped with MA_55 in each run’s summary tree.
+“Neither” means MA_55 grouped with neither PA_62 nor MA_54.
+
+```{python}
+#| output: asis
+print("| Measurements used | Run | Grouped with MA_55 |")
+print("| --- | --- | --- |")
+for (condition, start), refs in short.items():
+    label = "All measurements" if condition == "complete" else f"{condition} call hidden"
+    print(f"| {label} | {start} | {', '.join(refs) or 'Neither reference'} |")
+```
+
+```{python}
+counts_by_condition = {}
+for (condition, _), refs in short.items():
+    counts_by_condition.setdefault(condition, []).append("MA_54" in refs)
+fractions = {condition: f"{sum(matches)}/{len(matches)}" for condition, matches in counts_by_condition.items()}
+display(Markdown(
+    f"MA_55 grouped with MA_54 in **{fractions['complete']}** summary trees with all measurements, "
+    f"**{fractions['RBFOX1']}** with RBFOX1 hidden, and **{fractions['ZNF521']}** with ZNF521 hidden."
+))
+```
+
+Even with the same RBFOX1 call hidden, the two runs gave different answers:
+MA_55 grouped with PA_62 in run 1 and with neither reference in run 2.
+
+These runs suggest that either call could matter for the placement with MA_54.
+With only two independent searches per condition, we cannot separate the effect
+of hiding a call from variation between searches. The MA_54 counts also give
+us no basis for saying that one gene had a larger effect than the other.
+
+### What do the five genes do? {#gene-guide}
+
+We used one DNA site in each of these five human genes to compare the three
+cells. The table explains what the genes normally do. The DNA measurements
+alone can’t tell us whether any of these changes helped the cancer spread.
 
 | Gene | What its protein does | Reference |
 | --- | --- | --- |
