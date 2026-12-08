@@ -31,6 +31,12 @@ jobs:
       - name: Verify the placement table and rendered report
         run: |
           echo 'ef55adad8c0c8cd4add5e72217fa04d927fac13a1e7a807f1e6b199956a44ea6  results/placement.tsv' | sha256sum --check
+          awk -F '\t' '$NF == "TRUE" {print $1, $2, $4, $5}' results/sifit_placement.tsv > "$RUNNER_TEMP/sifit-selected.txt"
+          diff -u - "$RUNNER_TEMP/sifit-selected.txt" <<'EXPECTED'
+          A 5 FALSE TRUE
+          B 2 TRUE FALSE
+          C 3 FALSE TRUE
+          EXPECTED
           test -s reports/ma55.html
 
       - name: Committed files must not change when the analysis runs

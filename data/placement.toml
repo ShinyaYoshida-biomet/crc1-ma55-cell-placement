@@ -10,3 +10,18 @@ references = ["PA_62", "MA_54"]
 long_starts = ["A", "B"]
 refit_starts = [1, 2]
 conditions = ["complete", "RBFOX1", "ZNF521"]
+
+[[sifit.trees]]
+run = "A"
+file = "CO5a.nwk"
+sha256 = "56c600e55c61885ff374897f50c4c961cb82ecf67bf0cf834340bd5dced6bcb0"
+
+[[sifit.trees]]
+run = "B"
+file = "CO5b.nwk"
+sha256 = "4ad266dcd3c52a47db6f5227869294ca56a7f34bd5a33579b1a438082e82497b"
+
+[[sifit.trees]]
+run = "C"
+file = "CO5c.nwk"
+sha256 = "2aa342531c3483f7fd74f89b9183b1d62429faf522ed3ca6f2df8fc032cf275a"
