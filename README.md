@@ -43,6 +43,46 @@ pixi run reproduce
 
 After computing the placement table, Pixi runs `quarto render reports/ma55.qmd` to generate `reports/ma55.html`. The first run retrieves the public inputs and checks their SHA-256 hashes. Later runs reuse verified downloads.
 
+## How the workflows fit together
+
+### Reproducing this capstone with Pixi
+
+Running `pixi run reproduce` follows the four tasks below. The final Quarto task reads both the placement table and the archived SiCloneFit trees to draw the cell groups.
+
+```mermaid
+flowchart TD
+    fetch["fetch-input · Download or reuse CRC1 inputs"] --> verify["verify-input · Check calls against Leung Figure S7"]
+    verify --> placement["placement · Read eight archived SiCloneFit fits"]
+    placement --> report["reproduce · Render the MA_55 HTML report"]
+```
+
+### Replaying the earlier comparison with Nextflow
+
+The earlier investigation ran both SiFit and SiCloneFit on CRC1. SaigenBio exported the following Nextflow workflow to replay the comparison from published figures, measurements, and saved model outputs. Each box is one process; arrows show files passed between processes. The two omission checks reuse fitted values. The later runs that fitted the models again after masking a call were a separate experiment.
+
+```mermaid
+flowchart LR
+    matrix["2 · Verify the CRC1 matrix"]
+    sifit["3 · Group cells in three saved SiFit trees"]
+    omitA["6 · Omit one MA_55 call using fit A"]
+    omitB["7 · Omit one MA_55 call using fit B"]
+    papers["1 · Extract the published figure panels"]
+    cloneA["4 · Count SiCloneFit co-assignments in fit A"]
+    cloneB["5 · Count SiCloneFit co-assignments in fit B"]
+    pdf["8 · Build the comparison PDF"]
+    matrix --> sifit
+    matrix --> omitA
+    matrix --> omitB
+    sifit --> pdf
+    omitA --> pdf
+    omitB --> pdf
+    papers --> pdf
+    cloneA --> pdf
+    cloneB --> pdf
+```
+
+The recorded replay completed all eight processes with Nextflow 25.10.4 and reproduced the recorded SHA-256 checksums of nine output files, including the comparison PDF.
+
 ## Hardware
 
 In the local macOS checkout, the installed Pixi environment used about 1.1 GiB and the downloaded files in `data/raw/` used 49 MiB. The workflow reads archived model fits and runs on a CPU.
